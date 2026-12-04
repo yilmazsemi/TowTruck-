@@ -9,11 +9,17 @@ from flask import (
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
+from werkzeug.middleware.proxy_fix import ProxyFix
 from PIL import Image, ImageOps
 from database import get_db, init_db, get_settings, update_settings
 
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 app.secret_key = os.environ.get('SECRET_KEY', 'towtruck-secret-key-super-secure-2026')
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+if os.environ.get('SESSION_COOKIE_SECURE', '').lower() in ('1', 'true', 'yes'):
+    app.config['SESSION_COOKIE_SECURE'] = True
 
 UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), 'static', 'uploads')
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp', 'gif'}
@@ -21,6 +27,7 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16 MB max
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+init_db()
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
@@ -96,6 +103,10 @@ def favicon():
         'favicon.svg',
         mimetype='image/svg+xml'
     )
+
+@app.route('/health')
+def health():
+    return jsonify({'status': 'ok'}), 200
 
 # ==================== PUBLIC ROUTES ====================
 
@@ -464,6 +475,8 @@ def member_update_profile():
 
 if __name__ == '__main__':
     init_db()
+    debug_mode = os.environ.get('FLASK_DEBUG', '0').lower() in ('1', 'true', 'yes')
+    port = int(os.environ.get('PORT', 5000))
     print("TowTruck Araç Çekici Web Uygulaması Başlatılıyor...")
-    print("Tarayıcınızda açmak için: http://127.0.0.1:5000")
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    print(f"Tarayıcınızda açmak için: http://127.0.0.1:{port}")
+    app.run(host='0.0.0.0', port=port, debug=debug_mode)
