@@ -68,20 +68,32 @@ def init_db():
     # Varsayılan site ayarları
     default_settings = {
         'owner_name': 'Emir Arpacı',
-        'business_title': 'ARPACIOĞLU OTO KURTARMA ÇEKİCİ HİZMETLERİ',
+        'business_title': 'İNCİOĞLU OTO KURTARMA ÇEKİCİ HİZMETLERİ',
         'primary_phone': '+90 545 955 36 52',
         'secondary_phone': '',
         'whatsapp_number': '905459553652',
         'service_city': 'Bağcılar / İstanbul & Çevre İller',
         'address': 'Yavuz Selim Mahallesi 3/4. Sokak No:14 Bağcılar / İstanbul',
         'slogan': 'Yolda Kaldığınızda Endişelenmeyin! En Kısa Sürede Yanınızdayız.',
-        'about_text': 'Arpacıoğlu Oto Kurtarma olarak; kaskolu ve hidrolik kayar kasa çekicimiz ile aracınız nerede olursa olsun en güvenli ve hızlı şekilde dilediğiniz noktaya ulaştırıyoruz. Emir Arpacı güvencesiyle daima yanınızdayız.',
+        'about_text': 'İncioğlu Oto Kurtarma olarak; kaskolu ve hidrolik kayar kasa çekicimiz ile aracınız nerede olursa olsun en güvenli ve hızlı şekilde dilediğiniz noktaya ulaştırıyoruz. Emir Arpacı güvencesiyle daima yanınızdayız.',
         'experience_years': '12',
         'completed_jobs': '4850+'
     }
 
     for key, value in default_settings.items():
         cursor.execute('INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)', (key, value))
+
+    # Mevcut kurulumlarda da işletme markasını İncioğlu olarak güncelle.
+    for old_name, new_name in (
+        ('ARPACIOĞLU', 'İNCİOĞLU'),
+        ('Arpacıoğlu', 'İncioğlu'),
+        ('arpacıoğlu', 'incioğlu'),
+    ):
+        cursor.execute(
+            "UPDATE site_settings SET value = REPLACE(value, ?, ?) "
+            "WHERE key IN ('business_title', 'about_text') AND instr(value, ?) > 0",
+            (old_name, new_name, old_name),
+        )
 
     # Varsayılan Yönetici (Admin) Hesabı: admin / admin123
     cursor.execute('SELECT id FROM users WHERE username = ?', ('admin',))
