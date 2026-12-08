@@ -104,6 +104,14 @@ def favicon():
         mimetype='image/svg+xml'
     )
 
+@app.route('/googlef728ac0bf4f3697d.html')
+def google_search_console_verification():
+    return send_from_directory(
+        app.root_path,
+        'googlef728ac0bf4f3697d.html',
+        mimetype='text/html'
+    )
+
 @app.route('/health')
 def health():
     return jsonify({'status': 'ok'}), 200
